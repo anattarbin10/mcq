@@ -1,16 +1,187 @@
-{% extends 'quesGens/base.html' %}
+{% extends 'base.html' %}
 {% load static %}
 {% block content %}
 <main>
+    <style>
+        /* Container styling */
+main {
+    padding: 40px 0;
+}
+
+/* MCQ box */
+.mcq {
+    background: #ffffff;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    border: 1px solid #e1e1e1;
+    transition: 0.2s ease;
+}
+
+.mcq:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Correct answer toggle */
+.correct-answer {
+    color: #28a745;
+    font-weight: bold;
+    opacity: 0; /* Hidden by default */
+    transition: 0.2s;
+}
+
+.show-answers .correct-answer {
+    opacity: 1 !important;
+}
+
+/* Buttons */
+.toggle-icon-btn,
+.copy-btn,
+.download-btn {
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    margin-right: 10px;
+    background: #007bff;
+    color: white;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.toggle-icon-btn:hover,
+.copy-btn:hover,
+.download-btn:hover {
+    background: #0056b3;
+}
+
+/* Copy tooltip */
+.tooltip {
+    margin-left: 5px;
+    font-size: 13px;
+    opacity: 0.7;
+}
+
+/* Dropdown */
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    background: white;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    width: 130px;
+}
+
+/* Test knowledge button */
+.know {
+    margin-top: 25px;
+}
+
+.know a {
+    text-decoration: none;
+    background: #28a745;
+    padding: 12px 20px;
+    border-radius: 8px;
+    color: white;
+    font-weight: bold;
+}
+
+.know i {
+    margin-left: 8px;
+    color: #28a745;
+    font-size: 18px;
+}
+/* Modal BG */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+}
+
+/* Modal Box */
+.modal-content {
+    background: #fff;
+    width: 350px;
+    margin: 8% auto;
+    padding: 20px;
+    border-radius: 10px;
+    position: relative;
+    animation: drop 0.25s ease;
+}
+
+@keyframes drop {
+    from { transform: translateY(-50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* Close Button */
+.close-btn {
+    position: absolute;
+    right: 15px;
+    top: 10px;
+    cursor: pointer;
+    font-size: 22px;
+}
+
+/* Tabs */
+.tab {
+    display: flex;
+    margin-bottom: 15px;
+}
+
+.tab button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    cursor: pointer;
+    background: #eee;
+    font-weight: bold;
+}
+
+.tab .active {
+    background: #4285F4;
+    color: white;
+}
+
+/* Forms */
+.modal-content form input {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0 15px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+.submit-btn, .submit-btn1 {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    background: #4285F4;
+    color: white;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.submit-btn:hover, .submit-btn1:hover {
+    opacity: .9;
+}
+
+
+    </style>
     <div class="container">
 
-        <h2>Generated Multiple Choice Questions (MCQs)</h2>
+        <!-- <h2>Generated Multiple Choice Questions (MCQs)</h2>
         <br>
         <button onclick="toggleIcon()" class="toggle-icon-btn">
             <i id="eyeIcon" class="fas fa-eye-slash"></i>
             <span class="tooltip">Show Answer</span>
         </button>
-        <button class="copy-btn" onclick="copyQuestions()">Copy All</button>
+        <button class="copy-btn mb-1" onclick="copyQuestions()">Copy All</button>
         <div class="dropdown">
             <button class="download-btn" onclick="toggleDropdown()">Download <i class="fas fa-download"></i></button>
             <div id="dropdownMenu" class="dropdown-menu">
@@ -20,28 +191,147 @@
                         class="fas fa-file-word"></i>Word</a>
             </div>
 
-        </div>
-        {% if user.is_authenticated %}
-        {% comment %} <form action="{% url 'logout' %}" method="POST">
-            {% csrf_token %} {% endcomment %}
-            {% comment %} <button type="submit" class="logout-btn">logout</button> {% endcomment %}
-        {% comment %} </form> {% endcomment %}
-        {% endif %}
-        {% if mcq_list %}
+        </div> -->
+<div class="container">
+    <h2>Generated Multiple Choice Questions (MCQs)</h2>
+    <br>
+
+    {% if input_text %}
+    <div class="original-text" style="border:1px solid #aaa; padding:10px; border-radius:5px; background:#f9f9f9; margin-bottom:15px;">
+        <strong>Your Input Text:</strong>
+        <p>{{ input_text }}</p>
+    </div>
+    {% endif %}
+
+    {% if mcq_list %}
+       
+        <div style="margin-bottom:15px;">
+    <button onclick="copyAll()" 
+        style="background:#28a745; color:white; padding:10px 20px; border:none; border-radius:5px; cursor:pointer; margin-right:10px;">
+        Copy All MCQs
+    </button>
+
+    <button onclick="downloadAll()" 
+        style="background:#17a2b8; color:white; padding:10px 20px; border:none; border-radius:5px; cursor:pointer;">
+        Download All MCQs
+    </button>
+
+</div>
+
+<script>
+function copyAll() {
+    let content = '';
+    const mcqs = document.querySelectorAll('.mcq');
+    mcqs.forEach((mcq, idx) => {
+        const question = mcq.querySelector('p').textContent.trim();
+        const options = Array.from(mcq.querySelectorAll('ul li')).map(li => li.textContent.trim());
+        const answer = mcq.querySelector('.answer-text').textContent.trim();
+        content += question + '\n';
+        options.forEach(opt => content += opt + '\n');
+        content += answer + '\n\n';
+    });
+
+    navigator.clipboard.writeText(content).then(() => alert("All MCQs copied!"));
+}
+</script>
+
+
         {% for mcq in mcq_list %}
-        <div class="mcq">
-            <p><strong>Question {{ forloop.counter }}:</strong> {{ mcq.question }}</p>
-            <ul>
-                {% for option in mcq.options %}
-                <li class="{% if option == mcq.correct_answer %}correct-answer{% endif %}">
-                    {{ option }}</li>
-                {% endfor %}
-            </ul>
-        </div>
+            <div class="mcq" style="border:1px solid #ddd; padding:10px; margin-bottom:15px; border-radius:5px;">
+                <p><strong>Question {{ forloop.counter }}:</strong> {{ mcq.question }}</p>
+
+                <ul>
+                    {% for option in mcq.options %}
+                        <li>{{ option }}</li>
+                    {% endfor %}
+                </ul>
+
+                <button class="toggle-btn" id="btn-{{ forloop.counter }}" onclick="toggleAnswer({{ forloop.counter }})" 
+                    style="background-color: #096bec; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">
+                    <i class="fas fa-eye"></i> Show Answer
+                </button>
+
+                <button onclick="copySingle({{ forloop.counter }})" 
+                    style="background-color: #ffc107; color: white; padding: 5px 15px; border: none; border-radius: 5px; cursor: pointer; margin-left:10px;">
+                    Copy This Answer
+                </button>
+
+                <p id="answer-{{ forloop.counter }}" class="answer-text" style="font-weight: 600; margin-left: 10px; display: none;">
+                    Answer: {{ mcq.correct_answer }}
+                </p>
+            </div>
         {% endfor %}
-        {% else %}
+    {% else %}
         <p>No MCQs generated. Please try again with different input.</p>
-        {% endif %}
+    {% endif %}
+
+</div>
+
+<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+<script>
+function toggleAnswer(index) {
+    const answer = document.getElementById(`answer-${index}`);
+    const btn = document.getElementById(`btn-${index}`);
+    if (answer.style.display === "none") {
+        answer.style.display = "block";
+        btn.innerHTML = '<i class="fas fa-eye-slash"></i> Hide Answer';
+    } else {
+        answer.style.display = "none";
+        btn.innerHTML = '<i class="fas fa-eye"></i> Show Answer';
+    }
+}
+
+function copySingle(index) {
+    const answer = document.getElementById(`answer-${index}`).textContent;
+    navigator.clipboard.writeText(answer).then(() => alert("Answer copied!"));
+}
+
+function copyText() {
+    const text = document.querySelector('.original-text p').textContent;
+    navigator.clipboard.writeText(text).then(() => alert("Input text copied!"));
+}
+
+function downloadAll() {
+    let content = '';
+    const mcqs = document.querySelectorAll('.mcq');
+    mcqs.forEach((mcq, idx) => {
+        const question = mcq.querySelector('p').textContent.trim();
+        const options = Array.from(mcq.querySelectorAll('ul li')).map(li => li.textContent.trim());
+        const answer = mcq.querySelector('.answer-text').textContent.trim();
+        content += question + '\n';
+        options.forEach(opt => content += opt + '\n');
+        content += answer + '\n\n';
+    });
+
+    const blob = new Blob([content], { type: 'text/plain' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'MCQs.txt';
+    link.click();
+}
+</script>
+
+
+
+<!-- Include jsPDF for PDF download -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+
+
+
+<style>
+.correct-answer {
+    font-weight: bold;
+    color: green;
+}
+ul {
+    list-style-type: disc;
+    margin-left: 20px;
+}
+</style>
+
+
         <br>
         <!-- <button type="submit" class="logout-btn">Test Your Knowledge.</button> -->
        <div class="know">
@@ -73,7 +363,7 @@
                 </div>
 
                 <!-- Register Form -->
-                <div id="Register" class="tabcontent">
+                <div id="Register" class="tabcontent" style="display: none;">
                     <form id="Registerform" action="{% url 'register' %}" method="POST">
                         {% csrf_token %}
 
@@ -92,7 +382,36 @@
             </div>
         </div>
     </div>
+    
 </main>
+
+
+<script>
+    function toggleIcon() {
+        let container = document.querySelector("main");
+        let icon = document.getElementById("eyeIcon");
+
+        container.classList.toggle("show-answers");
+
+        if (container.classList.contains("show-answers")) {
+            icon.classList.replace("fa-eye-slash", "fa-eye");
+        } else {
+            icon.classList.replace("fa-eye", "fa-eye-slash");
+        }
+    }
+
+    function toggleDropdown() {
+        let menu = document.getElementById("dropdownMenu");
+        menu.style.display = menu.style.display === "block" ? "none" : "block";
+    }
+
+    function copyQuestions() {
+        let text = document.body.innerText;
+        navigator.clipboard.writeText(text);
+        alert("Copied!");
+    }
+</script>
+
 
 <script>
 
@@ -313,10 +632,8 @@
             darkModeToggle.addEventListener('click', function (event) {
                 event.preventDefault(); // Prevent any default behavior
 
-                // Toggle the .dark-mode class on <html> for global effect
                 document.documentElement.classList.toggle('darkmode');
 
-                // Save the user's preference in localStorage
                 localStorage.setItem('theme',
                     document.documentElement.classList.contains('darkmode') ? 'dark' : 'light'
                 );
@@ -325,7 +642,6 @@
             console.error("Element with ID 'dark-mode-toggle' not found.");
         }
 
-        // Apply saved theme preference
         if (localStorage.getItem('theme') === 'dark') {
             document.documentElement.classList.add('darkmode');
         }
